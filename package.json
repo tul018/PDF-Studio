@@ -1,6 +1,6 @@
 {
   "name": "pdf-studio",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Fast, crash-resistant PDF viewer and editor for Windows and iOS (Tauri 2 + PDF.js + pdf-lib)",
   "scripts": {
     "assets": "node scripts/copy-pdfjs-assets.mjs",

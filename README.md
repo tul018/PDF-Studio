@@ -53,8 +53,8 @@ On a Windows machine (or use the **Build apps** GitHub Actions workflow):
 
 ```bash
 npm run app:build
-# -> src-tauri/target/release/bundle/nsis/PDF Studio_0.2.1_x64-setup.exe
-# -> src-tauri/target/release/bundle/msi/PDF Studio_0.2.1_x64_en-US.msi
+# -> src-tauri/target/release/bundle/nsis/PDF Studio_0.2.2_x64-setup.exe
+# -> src-tauri/target/release/bundle/msi/PDF Studio_0.2.2_x64_en-US.msi
 ```
 
 The installer registers PDF Studio as a `.pdf` handler ("Open with"), and installs the WebView2 runtime if it is missing.
