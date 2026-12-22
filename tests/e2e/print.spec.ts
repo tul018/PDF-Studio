@@ -120,3 +120,20 @@ test("the Reset button is not printed on a redacted page", async ({ page }) => {
   await page.mouse.up();
   expectOnlyResetMissing(await printedColors(page));
 });
+
+test("Print clicked before the first preview is ready still prints", async ({ page }) => {
+  await openBankForm(page);
+  await page.evaluate(() => {
+    window.print = () => ((window as unknown as { __printed: boolean }).__printed = true);
+    // Click in the same instant the dialog appears, long before the preview.
+    new MutationObserver((_m, o) => {
+      const b = document.querySelector<HTMLButtonElement>(".print-dialog .btn.primary");
+      if (!b) return;
+      o.disconnect();
+      b.click();
+    }).observe(document.body, { childList: true });
+  });
+  await page.keyboard.press("Control+p");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __printed?: boolean }).__printed)).toBe(true);
+  await expect(page.locator(".print-dialog")).toHaveCount(0);
+});

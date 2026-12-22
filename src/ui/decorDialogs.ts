@@ -1102,6 +1102,10 @@ export function printDialog(
       };
       let sheet = 0;
       let count = 0;
+      /** The sheet count is known (first preview done). */
+      let counted = false;
+      /** Print was clicked before that: print as soon as it is. */
+      let printWhenCounted = false;
       let ticket = 0;
       let timer = 0;
       const refresh = () => {
@@ -1120,6 +1124,11 @@ export function printDialog(
           const res = await preview(c, sheet).catch(() => ({ canvas: null, sheets: 0 }));
           if (mine !== ticket) return;
           count = res.sheets;
+          counted = true;
+          if (printWhenCounted) {
+            printWhenCounted = false;
+            if (count) return done(c);
+          }
           if (sheet >= count && count) {
             sheet = count - 1;
             return refresh();
@@ -1155,6 +1164,7 @@ export function printDialog(
           onClick: () => {
             const c = choice();
             if (c && count) done(c);
+            else if (c && !counted) printWhenCounted = true;
           },
         },
       ]);
