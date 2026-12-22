@@ -1,3 +1,4 @@
+import { AnnotationMode } from "pdfjs-dist";
 import type { DocumentStore } from "../core/documents";
 import type { Annotation, EditState, FormValue, PageRef, StoredImage } from "../edit/model";
 import { isStandardFont, textFontCss, textLines } from "../edit/model";
@@ -167,7 +168,13 @@ async function rasterizePage(
   canvas.width = Math.ceil(vp.width);
   canvas.height = Math.ceil(vp.height);
   const ctx = canvas.getContext("2d", { alpha: false })!;
-  await page.render({ canvas, canvasContext: ctx, viewport: vp, background: "white" } as Parameters<
+  // The picture replaces the page, so buttons not meant for paper (a form's
+  // "Reset") are left out; everything else looks as it does on screen.
+  const storage = store.docs.get(ref.docId!)!.pdf.annotationStorage;
+  const buttons = (await page.getAnnotations()).filter((a) => a.pushButton && !(a.annotationFlags & 4)); // 4 = Print
+  for (const b of buttons) storage.setValue(b.id, { noView: true });
+  const annotationMode = buttons.length ? AnnotationMode.ENABLE_STORAGE : AnnotationMode.ENABLE;
+  await page.render({ canvas, canvasContext: ctx, viewport: vp, background: "white", annotationMode } as Parameters<
     typeof page.render
   >[0]).promise;
   ctx.setTransform(...(vp.transform as [number, number, number, number, number, number]));

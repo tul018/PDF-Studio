@@ -6,8 +6,10 @@ import {
   EncryptedPDFError,
   LineCapStyle,
   PDFBool,
+  PDFButton,
   PDFCheckBox,
   PDFContentStream,
+  PDFDict,
   PDFDocument,
   PDFDropdown,
   PDFHexString,
@@ -118,6 +120,7 @@ export async function applyEdits(plan: SavePlan, onProgress: Progress = () => {}
     for (const [id, doc] of src) {
       if (plan.formValues[id] && Object.keys(plan.formValues[id]).length) {
         try {
+          dropScreenOnlyButtons(doc);
           doc.getForm().flatten();
         } catch (e) {
           console.warn("form flatten failed; fields kept as-is", e);
@@ -232,6 +235,33 @@ export async function applyEdits(plan: SavePlan, onProgress: Progress = () => {}
     const form = out.getForm();
     form.acroForm.dict.set(PDFName.of("NeedAppearances"), PDFBool.True);
     return out.save({ useObjectStreams: true, updateFieldAppearances: false });
+  }
+}
+
+/** Annotation flag bit 3: the item appears on paper. */
+const PRINT_FLAG = 4;
+
+/**
+ * Remove push buttons not marked for printing (e.g. a bank form's "Reset"):
+ * flattening would draw them into the page, so they would show up on paper.
+ */
+function dropScreenOnlyButtons(doc: PDFDocument): void {
+  const form = doc.getForm();
+  const gone = new Set<PDFDict>();
+  for (const field of form.getFields()) {
+    if (!(field instanceof PDFButton)) continue;
+    const widgets = field.acroField.getWidgets();
+    if (widgets.some((w) => w.getFlags() & PRINT_FLAG)) continue;
+    for (const w of widgets) gone.add(w.dict);
+    form.acroForm.removeField(field.acroField);
+  }
+  if (!gone.size) return;
+  for (const page of doc.getPages()) {
+    const annots = page.node.Annots();
+    for (let i = (annots?.size() ?? 0) - 1; i >= 0; i--) {
+      const a = annots!.lookup(i);
+      if (a instanceof PDFDict && gone.has(a)) annots!.remove(i);
+    }
   }
 }
 

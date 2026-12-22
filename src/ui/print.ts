@@ -66,7 +66,8 @@ export async function drawSheet(job: PrintJob, sheet: Sheet, style: SheetStyle, 
     const tmp = document.createElement("canvas");
     tmp.width = Math.max(1, Math.round(vp.width));
     tmp.height = Math.max(1, Math.round(vp.height));
-    await page.render({ canvas: tmp, viewport: vp, background: "white" } as Parameters<typeof page.render>[0]).promise;
+    // "print", not the default "display": screen-only items (a form's Reset button) stay off the paper.
+    await page.render({ canvas: tmp, viewport: vp, background: "white", intent: "print" } as Parameters<typeof page.render>[0]).promise;
     const col = n % sheet.cols;
     const row = Math.floor(n / sheet.cols);
     const x = Math.round((margin + col * (cw + gap) + (cw - pw * fit) / 2) * k);
